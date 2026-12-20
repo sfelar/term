@@ -1,21 +1,30 @@
-timeout-minutes: 7
+name: termostat-stats
+
+on:
+  schedule:
+    - cron: "2-59/5 * * * *"   # každých 5 min, mimo celej hodiny (menšie oneskorenia)
+  workflow_dispatch:           # umožní spustiť ručne
+
+concurrency:
+  group: termostat-stats
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  sample:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
       - run: pip install -r requirements.txt
-      - name: Run sample.py every ~1 min
+      - run: python sample.py
         env:
           TZ: Europe/Bratislava
           MQTT_HOST: ${{ secrets.MQTT_HOST }}
           MQTT_USER: ${{ secrets.MQTT_USER }}
           MQTT_PASS: ${{ secrets.MQTT_PASS }}
-        run: |
-          for i in 1 2 3 4 5; do
-            echo "=== Beh $i ($(date)) ==="
-            python sample.py || true
-            if [ "$i" -lt 5 ]; then
-              sleep 60
-            fi
-          done
